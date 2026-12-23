@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Zündschnur</title>
-<meta name="claude:search" content="Zündschnur ist ein deutsches Browserspiel von Fast-Shift_J Studios, in dem man Comic-Bomben entschärft, bevor die Zündschnur abbrennt. Jede Bombe hat drei Rätselmodule: Drähte schneiden, Zahlencode, Schalter, Halteknopf und Symbolpaare. Bunter Comic-Look mit Orange, Ticksounds, Konfetti und Rekord.">
+<meta name="claude:search" content="Zündschnur ist ein deutsches Browserspiel von Fast-Shift_J Studios, in dem man Comic-Bomben entschärft, bevor die Zündschnur abbrennt. Jede Bombe hat drei von zehn Rätselmodulen, jede fünfte ist eine Boss-Bombe mit fünf. Dazu eine tägliche Bombe und Erfolge. Bunter Comic-Look mit Orange, Ticksounds, Konfetti und Rekord.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Nunito:wght@600;800;900&display=swap">
 <style>
 :root{--o:#FF7A1A;--ink:#17121f;--bg:#261d3a;--paper:#fff6e6;--ok:#2fbf71;--bad:#e5383b}
@@ -94,6 +94,31 @@ svg{touch-action:manipulation}
 .node:focus{outline:none}
 .node:focus-visible circle{stroke:#1d9be0;stroke-width:6}
 
+.pads{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:220px;margin:10px auto 0}
+.tone{height:66px;border:4px solid var(--ink);border-radius:14px;font:1.8rem Bangers,Impact,sans-serif;filter:brightness(.72)}
+.tone.lit{filter:brightness(1.35);box-shadow:0 0 16px 5px #ffc400;transform:scale(1.06)}
+.maze{width:100%;max-width:220px;display:block;margin:0 auto 10px}
+.arrows{display:grid;grid-template-columns:repeat(3,54px);gap:6px;justify-content:center}
+.arrows button,.small{height:44px;background:#fff;border:3px solid var(--ink);border-radius:10px;box-shadow:0 3px 0 var(--ink);font-size:1.2rem}
+.arrows button:active,.small:active{transform:translateY(3px);box-shadow:none}
+.small{padding:0 14px;min-width:54px}
+.dials{display:flex;justify-content:center;flex-wrap:wrap;gap:12px;margin-bottom:14px}
+.dial{width:66px;height:66px;border-radius:50%;border:4px solid var(--ink);background:#d9d3e3;position:relative}
+.dial i{position:absolute;left:50%;top:5px;width:8px;height:26px;margin-left:-4px;background:var(--o);border:2px solid var(--ink);border-radius:5px;transform-origin:50% 24px}
+.sign{display:inline-block;background:#ffe2a8;border:3px solid var(--ink);border-radius:8px;padding:2px 14px;margin-bottom:8px;font-size:1.3rem}
+.btnrow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:10px}
+.scan{width:100%;max-width:230px;display:block;margin:0 auto 10px;background:#fff;border:3px solid var(--ink);border-radius:10px}
+
+/* Boss, Erfolge */
+#hud.boss{border-bottom-color:var(--bad);background:#3a0d16f5}
+#hud.boss .name{color:#ff6b6b}
+#award{position:fixed;left:50%;top:12px;transform:translate(-50%,-200%);visibility:hidden;z-index:60;background:#ffd23f;border:4px solid var(--ink);border-radius:14px;padding:8px 16px;width:max-content;max-width:92vw;text-align:center;pointer-events:none;transition:transform .35s,visibility .35s}
+#award.show{transform:translate(-50%,0);visibility:visible}
+.awards{list-style:none;text-align:left;display:grid;gap:6px;max-height:55vh;overflow:auto}
+.awards li{display:flex;gap:10px;align-items:center;border:3px solid var(--ink);border-radius:10px;padding:5px 10px;background:#ffe2a8}
+.awards li.locked{background:#e6e0d6;opacity:.65}
+.awards small{display:block;font-size:.8rem}
+
 /* Overlays */
 .screen{position:fixed;inset:0;z-index:40;display:flex;overflow:auto;padding:16px;background:#17121fd9}
 .panel{margin:auto;width:100%;max-width:440px;background:var(--paper);border:5px solid var(--ink);border-radius:24px;box-shadow:0 0 0 5px var(--o),0 12px 30px #0009;padding:22px;text-align:center;animation:pop .35s cubic-bezier(.2,1.6,.4,1)}
@@ -130,13 +155,20 @@ svg{touch-action:manipulation}
 </header>
 <main id="mods"></main>
 <div id="toast" role="status"></div>
+<div id="award" role="status"></div>
 <div class="screen" id="screen"><div class="panel" id="panel"></div></div>
 <canvas id="fx"></canvas>
 
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
-const rnd = n => Math.floor(Math.random() * n);
+let random = Math.random; // wird für die Tagesbombe durch einen Zufall mit festem Startwert ersetzt
+const rnd = n => Math.floor(random() * n);
+function seeded(text) {
+  let a = 2166136261;
+  for (const ch of text) a = Math.imul(a ^ ch.charCodeAt(0), 16777619);
+  return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
 const pick = a => a[rnd(a.length)];
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
@@ -207,7 +239,7 @@ const Snd = {
 
 /* ---------- Module ----------
    Jedes Modul: (level, root, ctx) baut sich auf und liefert { rule, solution, update?, cancel? } */
-const lastRule = {};
+let lastRule = {};
 function freshRule(type, rules) {
   let i; do { i = rnd(rules.length); } while (rules.length > 1 && i === lastRule[type]);
   lastRule[type] = i; return rules[i];
@@ -359,7 +391,7 @@ function modHold(level, root, ctx) {
     const width = Math.max(.11, .2 - (level - 1) * .012), period = Math.max(1150, 2600 - (level - 1) * 160);
     const three = shuffle(COLORS.slice(0, 4)).slice(0, 3), target = pick(three);
     const slots = shuffle([.08, .4, .72]);
-    const zones = three.map((c, i) => ({ ...c, a: slots[i] + Math.random() * (.24 - width) }));
+    const zones = three.map((c, i) => ({ ...c, a: slots[i] + random() * (.24 - width) }));
     readout = el('div', 'gauge');
     zones.forEach(z => { const d = el('div', 'zone', z.n); d.style.cssText = `left:${z.a * 100}%;width:${width * 100}%;background:${z.c}`; readout.appendChild(d); });
     const needle = el('div', 'needle'); needle.style.left = '0%'; readout.appendChild(needle);
@@ -490,13 +522,273 @@ function modSymbols(level, root, ctx) {
   return { rule, solution: items.map(x => x.p) };
 }
 
+function modMelody(level, root, ctx) {
+  const PADS = [['Rot', '#e5383b', 392], ['Blau', '#2f7de1', 494], ['Gelb', '#f5c518', 587], ['Grün', '#27a85f', 740]];
+  const names = PADS.map(p => p[0]);
+  const len = Math.min(3 + Math.floor(level / 3), 6);
+  const seq = Array.from({ length: len }, () => rnd(4));
+  const kind = freshRule('melody', ['same', 'back', 'twice', 'swap']);
+  let answer, rule;
+  if (kind === 'same') { answer = seq; rule = 'Spiele die Melodie <b>genau so</b> nach.'; }
+  else if (kind === 'back') { answer = seq.slice().reverse(); rule = 'Spiele die Melodie <b>rückwärts</b> nach.'; }
+  else if (kind === 'twice') { answer = [seq[0], ...seq]; rule = 'Spiele den <b>ersten Ton doppelt</b>, den Rest normal.'; }
+  else {
+    const [a, b] = shuffle([0, 1, 2, 3]);
+    answer = seq.map(x => x === a ? b : x === b ? a : x);
+    rule = `Nachspielen, aber <b>${names[a]}</b> und <b>${names[b]}</b> sind vertauscht.`;
+  }
+  const play = el('button', 'small', '▶ Vorspielen'), pads = el('div', 'pads'), note = el('div', 'note', 'Erst vorspielen lassen.');
+  root.append(play, pads, note);
+  let timers = [], heard = false, playing = false, step = 0;
+  const flash = i => {
+    const b = pads.children[i]; b.classList.add('lit'); Snd.tone(PADS[i][2], .28, { type: 'triangle', vol: .3 });
+    setTimeout(() => b.classList.remove('lit'), 300);
+  };
+  const stop = () => { timers.forEach(clearTimeout); timers = []; playing = false; };
+  PADS.forEach(([name, color], i) => {
+    const b = el('button', 'tone', name); b.style.background = color; b.dataset.k = i;
+    b.onclick = () => {
+      if (!ctx.live() || playing) return;
+      if (!heard) { note.textContent = 'Erst auf ▶ Vorspielen tippen!'; return; }
+      flash(i);
+      if (answer[step] !== i) { step = 0; note.textContent = 'Von vorn!'; return ctx.fail('Falscher Ton!'); }
+      note.textContent = `${++step} / ${answer.length}`;
+      if (step === answer.length) ctx.solve();
+    };
+    pads.appendChild(b);
+  });
+  play.onclick = () => {
+    if (!ctx.live() || playing) return;
+    stop(); playing = true; heard = true; step = 0; note.textContent = 'Zuhören …';
+    seq.forEach((x, k) => timers.push(setTimeout(() => flash(x), 250 + k * 520)));
+    timers.push(setTimeout(() => { playing = false; note.textContent = 'Du bist dran!'; }, 250 + seq.length * 520));
+  };
+  const cancel = () => { if (playing) { stop(); heard = false; note.textContent = 'Nochmal vorspielen.'; } };
+  return { rule, solution: answer, cancel };
+}
+
+function modMaze(level, root, ctx) {
+  const n = level >= 6 ? 5 : 4, C = 40;
+  const DIRS = { up: [0, -1, '▲', 'hoch'], left: [-1, 0, '◀', 'links'], right: [1, 0, '▶', 'rechts'], down: [0, 1, '▼', 'runter'] };
+  const open = new Set(), edge = (a, b) => a < b ? a + '-' + b : b + '-' + a;
+  const nb = c => Object.values(DIRS).map(([dx, dy]) => { const x = c % n + dx, y = Math.floor(c / n) + dy; return x >= 0 && x < n && y >= 0 && y < n ? y * n + x : null; }).filter(v => v !== null);
+  const seen = new Set();
+  (function dig(c) { seen.add(c); shuffle(nb(c)).forEach(d => { if (!seen.has(d)) { open.add(edge(c, d)); dig(d); } }); })(rnd(n * n));
+  const corners = shuffle([0, n - 1, n * (n - 1), n * n - 1]);
+  let pos = corners[0]; const goal = corners[1];
+  const kind = freshRule('maze', ['normal', 'lr', 'ud', 'all', 'key']);
+  let key = kind === 'key' ? corners[2] : null;
+  const rule = {
+    normal: 'Bring den Punkt zur <b>Zielflagge</b>. Nicht gegen Wände!',
+    lr: 'Zur Flagge! Aber <b>links und rechts</b> sind vertauscht.',
+    ud: 'Zur Flagge! Aber <b>hoch und runter</b> sind vertauscht.',
+    all: 'Zur Flagge! Aber <b>alle Pfeile</b> gehen verkehrt herum.',
+    key: 'Hole erst den <b>Schlüssel</b>, dann ab zur Flagge.'
+  }[kind];
+  const move = k => {
+    let [dx, dy] = DIRS[k];
+    if (kind === 'lr' || kind === 'all') dx = -dx;
+    if (kind === 'ud' || kind === 'all') dy = -dy;
+    return [dx, dy];
+  };
+  const s = svg('svg', { viewBox: `-4 -4 ${n * C + 8} ${n * C + 8}`, class: 'maze' }, root);
+  svg('rect', { x: 0, y: 0, width: n * C, height: n * C, fill: '#fff', stroke: '#17121f', 'stroke-width': 6 }, s);
+  for (let c = 0; c < n * n; c++) {
+    const x = c % n, y = Math.floor(c / n);
+    const wall = (x1, y1, x2, y2) => svg('line', { x1, y1, x2, y2, stroke: '#17121f', 'stroke-width': 5, 'stroke-linecap': 'round' }, s);
+    if (x < n - 1 && !open.has(edge(c, c + 1))) wall((x + 1) * C, y * C, (x + 1) * C, (y + 1) * C);
+    if (y < n - 1 && !open.has(edge(c, c + n))) wall(x * C, (y + 1) * C, (x + 1) * C, (y + 1) * C);
+  }
+  const at = (c, text) => { const t = svg('text', { x: (c % n + .5) * C, y: (Math.floor(c / n) + .5) * C + 8, 'text-anchor': 'middle', 'font-size': 23 }, s); t.textContent = text; return t; };
+  at(goal, '🏁');
+  const keyIcon = key !== null ? at(key, '🔑') : null;
+  const dot = svg('circle', { r: 11, fill: '#FF7A1A', stroke: '#17121f', 'stroke-width': 3 }, s);
+  const place = () => { dot.setAttribute('cx', (pos % n + .5) * C); dot.setAttribute('cy', (Math.floor(pos / n) + .5) * C); };
+  place();
+  const arrows = el('div', 'arrows'); root.appendChild(arrows);
+  ['', 'up', '', 'left', 'down', 'right'].forEach(k => {
+    if (!k) return arrows.appendChild(el('span'));
+    const b = el('button', '', DIRS[k][2]); b.dataset.k = k; b.setAttribute('aria-label', DIRS[k][3]);
+    b.onclick = () => {
+      if (!ctx.live()) return;
+      const [dx, dy] = move(k), x = pos % n + dx, y = Math.floor(pos / n) + dy, to = y * n + x;
+      if (x < 0 || x >= n || y < 0 || y >= n || !open.has(edge(pos, to))) return ctx.fail('Gegen die Wand!');
+      pos = to; place(); Snd.click();
+      if (pos === key) { key = null; keyIcon.remove(); Snd.tone(1200, .15, { type: 'triangle', vol: .25 }); }
+      if (pos === goal && key === null) ctx.solve();
+    };
+    arrows.appendChild(b);
+  });
+  // Lösungsweg als Folge von Knöpfen (Breitensuche)
+  const route = (from, to) => {
+    const q = [[from, []]], v = new Set([from]);
+    while (q.length) {
+      const [c, path] = q.shift();
+      if (c === to) return path;
+      for (const k in DIRS) {
+        const [dx, dy] = move(k), x = c % n + dx, y = Math.floor(c / n) + dy, d = y * n + x;
+        if (x >= 0 && x < n && y >= 0 && y < n && open.has(edge(c, d)) && !v.has(d)) { v.add(d); q.push([d, [...path, k]]); }
+      }
+    }
+  };
+  const solution = key !== null ? [...route(pos, key), ...route(key, goal)] : route(pos, goal);
+  return { rule, solution };
+}
+
+function modDials(level, root, ctx) {
+  const n = Math.min(2 + Math.floor(level / 3), 4), ARROWS = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'];
+  const [rule, fn] = freshRule('dials', [
+    ['Zeiger <b>genau wie der Pfeil</b> darüber.', d => d],
+    ['Zeiger zeigt <b>in die Gegenrichtung</b> des Pfeils.', d => (d + 4) % 8],
+    ['Eine Raste <b>weiter im Uhrzeigersinn</b> als der Pfeil.', d => (d + 1) % 8],
+    ['Eine Raste <b>gegen den Uhrzeigersinn</b> vom Pfeil.', d => (d + 7) % 8],
+    ['<b>Spiegle</b> den Pfeil: links wird rechts.', d => (8 - d) % 8]
+  ]);
+  const shown = Array.from({ length: n }, () => rnd(8)), target = shown.map(fn);
+  const state = target.map(t => (t + 2 + rnd(5)) % 8), turns = state.slice();
+  const row = el('div', 'dials'); root.appendChild(row);
+  shown.forEach((d, i) => {
+    const col = el('div'), b = el('button', 'dial', '<i></i>');
+    const turn = () => { b.firstChild.style.transform = `rotate(${turns[i] * 45}deg)`; b.setAttribute('aria-label', `Regler ${i + 1} zeigt ${ARROWS[state[i]]}`); };
+    b.onclick = () => { if (!ctx.live()) return; state[i] = (state[i] + 1) % 8; turns[i]++; turn(); Snd.click(); };
+    turn(); col.append(el('div', 'sign', ARROWS[d]), el('br'), b); row.appendChild(col);
+  });
+  const ok = el('button', 'btn', 'Prüfen'); root.append(ok, el('div', 'cap', 'Antippen dreht im Uhrzeigersinn.'));
+  ok.onclick = () => { if (!ctx.live()) return; state.every((x, i) => x === target[i]) ? ctx.solve() : ctx.fail('Regler falsch!'); };
+  return { rule, solution: target.map((t, i) => (t - state[i] + 8) % 8) };
+}
+
+function modValve(level, root, ctx) {
+  const steps = pick([[5, 3, -2], [7, 4, -3], [6, 5, -4], [9, 4, -1]]);
+  const base = 9 + rnd(8) + Math.min(level, 10), k = 2 + rnd(5);
+  const [rule, target] = freshRule('valve', [
+    ['Stelle den Druck <b>genau auf die Zahl</b> am Schild.', base],
+    [`Der Druck muss <b>Schild plus ${k}</b> sein.`, base + k],
+    [`Der Druck muss <b>Schild minus ${k}</b> sein.`, base - k],
+    ['Der Druck muss <b>doppelt so hoch</b> wie das Schild sein.', base * 2],
+    ['Nimm die <b>nächstgrößere Zahl in der 5er-Reihe</b> nach dem Schild.', (Math.floor(base / 5) + 1) * 5]
+  ]);
+  let value = 0; const taps = [];
+  const lcd = el('div', 'lcd'), row = el('div', 'btnrow'), end = el('div', 'btnrow');
+  root.append(el('div', 'sign', 'Schild: ' + base), lcd, row, end);
+  const show = () => { lcd.textContent = value; };
+  show();
+  steps.forEach(d => {
+    const b = el('button', 'small', (d > 0 ? '+' : '−') + Math.abs(d)); b.dataset.k = d;
+    b.onclick = () => { if (!ctx.live()) return; value += d; show(); Snd.tone(300 + Math.max(0, value) * 15, .06, { type: 'triangle', vol: .2 }); };
+    row.appendChild(b);
+  });
+  const zero = el('button', 'small', '↺ Null'), ok = el('button', 'btn', 'Prüfen');
+  zero.onclick = () => { if (!ctx.live()) return; value = 0; show(); Snd.click(); };
+  ok.onclick = () => { if (!ctx.live()) return; if (value === target) return ctx.solve(); value = 0; show(); ctx.fail('Falscher Druck!'); };
+  end.append(zero, ok);
+  // kürzester Weg zum Zielwert
+  const q = [[0, taps]], seen = new Set([0]);
+  let solution;
+  while (q.length && !solution) {
+    const [v, path] = q.shift();
+    for (const d of steps) {
+      const w = v + d;
+      if (w === target) { solution = [...path, d]; break; }
+      if (w > -12 && w < 80 && !seen.has(w)) { seen.add(w); q.push([w, [...path, d]]); }
+    }
+  }
+  return { rule, solution };
+}
+
+function modScanner(level, root, ctx) {
+  const n = level >= 6 ? 5 : 4;
+  const cols = [COLORS[0], COLORS[1], COLORS[3]];
+  const forms = [['stern', 'Sterne'], ['kreis', 'Kreise'], ['herz', 'Herzen'], ['dreieck', 'Dreiecke']];
+  const cells = Array.from({ length: n * n }, () => ({ s: rnd(4), c: rnd(3) }));
+  const kind = freshRule('scanner', ['color', 'shape', 'both', 'not', 'two']);
+  const col = rnd(3), [f, g] = shuffle([0, 1, 2, 3]);
+  const red = ['roten', 'blauen', 'grünen'][col], word = cols[col].n;
+  let match, rule;
+  if (kind === 'color') { match = x => x.c === col; rule = `Wie viele Zeichen sind <b>${word.toUpperCase()}</b>?`; }
+  else if (kind === 'shape') { match = x => x.s === f; rule = `Wie viele <b>${forms[f][1]}</b> siehst du?`; }
+  else if (kind === 'both') { match = x => x.s === f && x.c === col; rule = `Zähle nur die <b>${red} ${forms[f][1]}</b>.`; }
+  else if (kind === 'not') { match = x => x.s === f && x.c !== col; rule = `Wie viele <b>${forms[f][1]}</b> sind <b>nicht ${word}</b>?`; }
+  else { match = x => x.s === f || x.s === g; rule = `<b>${forms[f][1]}</b> und <b>${forms[g][1]}</b> zusammen: Wie viele?`; }
+  const count = cells.filter(match).length;
+  const s = svg('svg', { viewBox: `0 0 ${n * 40} ${n * 40}`, class: 'scan' }, root);
+  cells.forEach((x, i) => svg('path', { d: SHAPES[forms[x.s][0]], fill: cols[x.c].c, stroke: '#17121f', 'stroke-width': 2, transform: `translate(${(i % n) * 40 + 20} ${Math.floor(i / n) * 40 + 20}) scale(.85)` }, s));
+  const low = Math.max(0, count - rnd(Math.min(count, 5) + 1));
+  const row = el('div', 'btnrow'); root.appendChild(row);
+  for (let v = low; v < low + 6; v++) {
+    const b = el('button', 'small', v); b.dataset.k = v;
+    b.onclick = () => { if (!ctx.live()) return; v === count ? ctx.solve() : ctx.fail('Verzählt!'); };
+    row.appendChild(b);
+  }
+  return { rule, solution: count };
+}
+
 const MODULES = [
   { id: 'wires', title: '✂️ Drähte', make: modWires },
   { id: 'code', title: '🔢 Zahlencode', make: modCode },
   { id: 'switches', title: '💡 Schalter', make: modSwitches },
   { id: 'hold', title: '🔴 Halteknopf', make: modHold },
-  { id: 'symbols', title: '🔗 Symbole', make: modSymbols }
+  { id: 'symbols', title: '🔗 Symbole', make: modSymbols },
+  { id: 'melody', title: '🎵 Melodie', make: modMelody },
+  { id: 'maze', title: '🧭 Labyrinth', make: modMaze },
+  { id: 'dials', title: '🎛️ Drehregler', make: modDials },
+  { id: 'valve', title: '🎈 Druckventil', make: modValve },
+  { id: 'scanner', title: '🔎 Scanner', make: modScanner }
 ];
+
+/* ---------- Erfolge ---------- */
+const AWARDS = [
+  ['first', '✂️', 'Erster Schnitt', 'Entschärfe deine erste Bombe.'],
+  ['clean', '✨', 'Saubere Arbeit', 'Entschärfe eine Bombe ohne Fehler.'],
+  ['streak', '🎯', 'Ruhige Hand', '3 Bomben in Folge ohne Fehler.'],
+  ['close', '😅', 'Um Haaresbreite', 'Entschärfe mit höchstens 5 Sekunden Rest.'],
+  ['fast', '⚡', 'Blitzschnell', 'Entschärfe eine Bombe in unter 20 Sekunden.'],
+  ['chaos', '🙈', 'Chaos-Profi', 'Entschärfe trotz 3 oder mehr Fehlern.'],
+  ['boss', '👑', 'Boss besiegt', 'Entschärfe eine Boss-Bombe.'],
+  ['boss2', '🐉', 'Boss-Schreck', 'Entschärfe die Boss-Bombe in Runde 10.'],
+  ['level15', '🏔️', 'Gipfelstürmer', 'Erreiche und entschärfe Bombe 15.'],
+  ['points', '💰', 'Punktesammler', 'Sammle 5000 Punkte in einem Lauf.'],
+  ['all', '🧰', 'Alleskönner', 'Löse jedes der 10 Module mindestens einmal.'],
+  ['daily', '📅', 'Tagwerk', 'Entschärfe eine Tagesbombe.'],
+  ['daily3', '🔥', 'Stammgast', 'Tagesbombe an 3 Tagen hintereinander.'],
+  ['puff', '🎊', 'Konfettiparty', 'Lass eine Bombe platzen. Passiert den Besten.']
+];
+let earned = store.get('zuendschnur.erfolge', {});
+let solvedKinds = store.get('zuendschnur.module', []);
+let awardQueue = [], awardBusy = false;
+function unlock(id) {
+  if (earned[id]) return;
+  earned[id] = true; store.set('zuendschnur.erfolge', earned);
+  awardQueue.push(AWARDS.find(a => a[0] === id));
+  if (!awardBusy) showAward();
+}
+function showAward() {
+  const a = awardQueue.shift(), box = $('award');
+  awardBusy = !!a; if (!a) return;
+  box.innerHTML = `🏅 Erfolg: <b>${a[1]} ${a[2]}</b>`; box.classList.add('show'); Snd.solved();
+  setTimeout(() => { box.classList.remove('show'); setTimeout(showAward, 400); }, 2200);
+}
+function awardScreen() {
+  const n = AWARDS.filter(a => earned[a[0]]).length;
+  panel(`<h2>🏅 Erfolge ${n}/${AWARDS.length}</h2><ul class="awards">${AWARDS.map(([id, icon, name, text]) =>
+    `<li class="${earned[id] ? '' : 'locked'}"><span>${earned[id] ? icon : '🔒'}</span><span>${name}<small>${text}</small></span></li>`).join('')}</ul>`, [['Zurück', menu]]);
+}
+
+/* ---------- Tagesbombe ---------- */
+// Der Tag wechselt für alle gleichzeitig: um Mitternacht deutscher Zeit
+const today = () => {
+  try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); }
+  catch { return new Date().toISOString().slice(0, 10); }
+};
+const dayBefore = d => new Date(Date.parse(d + 'T00:00:00Z') - 864e5).toISOString().slice(0, 10);
+const germanDate = d => d.split('-').reverse().join('.');
+const DAILY_LEVEL = 5, DAILY_TIME = 75;
+let daily = store.get('zuendschnur.taeglich', { date: '', tries: 0, best: null, lastWin: '', streak: 0 });
+const dailyState = date => { if (daily.date !== date) daily = { ...daily, date, tries: 0, best: null }; return daily; };
+const dailyText = () => {
+  const d = today(), x = daily.date === d ? daily : null;
+  return x && x.best !== null ? `📅 Heute geschafft in ${x.best} s · Serie: ${x.streak}` : `📅 Tagesbombe vom ${germanDate(d)} wartet`;
+};
 
 /* ---------- Bombe und Zündschnur ---------- */
 const BOMB_NAMES = ['Die Disco-Bombe', 'Käse-Knaller', 'Torten-Bumm', 'Professor Puffpaff', 'Die Quietsche-Bombe', 'Sir Rumsalot', 'Kaugummi-Kracher', 'Der Konfetti-Kaiser', 'Oma Ottilies Ofenkugel', 'Die Gummienten-Granate', 'Käpt’n Kawumm', 'Brause-Böller'];
@@ -525,9 +817,9 @@ function drawFuse(burnt, now) {
 }
 
 let eyes = [], mouth;
-function drawBomb() {
+function drawBomb(boss) {
   const b = $('bomb'); b.innerHTML = '';
-  const body = pick(['#3a3450', '#2b4c6f', '#5a2d5c', '#2f5d50', '#6b3030']);
+  const body = boss ? '#8a1020' : pick(['#3a3450', '#2b4c6f', '#5a2d5c', '#2f5d50', '#6b3030']);
   svg('rect', { x: 8, y: 38, width: 32, height: 20, rx: 4, fill: '#8d8699', stroke: '#17121f', 'stroke-width': 4, transform: 'rotate(-20 24 48)' }, b);
   svg('circle', { cx: 64, cy: 70, r: 44, fill: body, stroke: '#fff6e6', 'stroke-width': 4 }, b);
   svg('ellipse', { cx: 84, cy: 50, rx: 9, ry: 14, fill: '#fff5', transform: 'rotate(40 84 50)' }, b);
@@ -536,7 +828,11 @@ function drawBomb() {
     return svg('circle', { cx: x, cy: 66, r: 5, fill: '#17121f' }, b);
   });
   mouth = svg('path', { fill: 'none', stroke: '#fff', 'stroke-width': 5, 'stroke-linecap': 'round' }, b);
-  const extra = rnd(4);
+  const extra = boss ? -1 : rnd(4);
+  if (boss) {
+    svg('path', { d: 'M36 34 34 4 50 18 64 0 78 18 94 4 92 34Z', fill: '#ffd23f', stroke: '#17121f', 'stroke-width': 3, 'stroke-linejoin': 'round' }, b);
+    svg('path', { d: 'M36 50 58 58M92 50 70 58', stroke: '#17121f', 'stroke-width': 6, 'stroke-linecap': 'round' }, b);
+  }
   if (extra === 0) { svg('path', { d: 'M52 30 70 2 84 32Z', fill: '#FF7A1A', stroke: '#17121f', 'stroke-width': 3 }, b); svg('circle', { cx: 70, cy: 5, r: 5, fill: '#ffd23f' }, b); }
   if (extra === 1) svg('path', { d: 'M62 82C50 74 40 92 30 80 34 100 56 96 62 86 68 96 90 100 96 80 84 92 74 74 62 82Z', fill: '#f5c518', stroke: '#17121f', 'stroke-width': 2 }, b);
   if (extra === 2) svg('path', { d: 'M62 108 42 98V118ZM62 108 82 98V118Z', fill: '#e5383b', stroke: '#17121f', 'stroke-width': 3 }, b);
@@ -553,13 +849,16 @@ function moodBomb(left, now) {
 
 /* ---------- Spielablauf ---------- */
 let G = { state: 'menu', level: 1, score: 0, burnt: 0, errors: 0, mods: [] };
+let cleanStreak = 0;
+const BOSS_NAMES = ['BOSS: Baron von Bumms', 'BOSS: Die Mega-Murmel', 'BOSS: General Kladderadatsch', 'BOSS: Königin Knallbonbon'];
 let tickIn = 0, tickOdd = false, last = performance.now(), toastTimer;
 const budget = l => Math.max(42, 75 - (l - 1) * 4);
-const rate = () => Math.pow(1.3, G.errors) * (1 + Math.max(0, G.level - 9) * .05);
+const rate = () => Math.pow(1.3, G.errors) * (G.daily ? 1 : 1 + Math.max(0, G.level - 9) * .05);
+const isBoss = level => level % 5 === 0;
 const fmt = x => x.toFixed(2).replace('.', ',');
 
 function hud() {
-  $('lvl').textContent = G.level; $('score').textContent = G.score;
+  $('lvl').textContent = G.daily ? '📅' : G.level; $('score').textContent = G.score;
   $('speed').querySelector('b').textContent = '×' + fmt(rate());
   $('speed').classList.toggle('hot', G.errors > 0);
   $('mute').textContent = muted ? '🔇' : '🔊';
@@ -586,23 +885,37 @@ function saveRecord(bombs) {
 }
 
 function menu() {
-  G.state = 'menu'; $('hud').hidden = true; $('mods').innerHTML = '';
+  G.state = 'menu'; $('hud').hidden = true; $('mods').innerHTML = ''; $('mods').style.visibility = '';
+  const n = AWARDS.filter(a => earned[a[0]]).length;
   panel(`<div class="studio">Fast-Shift_J Studios</div><h1>Zündschnur</h1>
     <p>Entschärfe verrückte Comic-Bomben, bevor die Schnur abgebrannt ist!</p>
-    <p>Jede Bombe hat <b>3 Module</b>. Lies die Regel – sie ändert sich jedes Mal. Jeder Fehler lässt die Zündschnur <b>schneller brennen</b>.</p>
-    <div class="record">${recordText()}</div>`,
-    [['💣 Los geht’s!', () => newGame()], [muted ? '🔇 Ton aus' : '🔊 Ton an', () => { toggleMute(); menu(); }, true]]);
+    <p>Jede Bombe hat <b>3 Module</b>, jede 5. ist eine <b>Boss-Bombe</b> mit 5. Die Regeln wechseln, und Fehler lassen die Schnur <b>schneller brennen</b>.</p>
+    <div class="record">${recordText()}<br>${dailyText()}</div>`,
+    [['💣 Los geht’s!', () => newGame()], ['📅 Tagesbombe', startDaily], [`🏅 Erfolge ${n}/${AWARDS.length}`, awardScreen, true],
+     [muted ? '🔇 Ton aus' : '🔊 Ton an', () => { toggleMute(); menu(); }, true]]);
 }
-function newGame() { Snd.init(); clearFx(); G.score = 0; startBomb(1); }
+function newGame() { Snd.init(); clearFx(); cleanStreak = 0; G.score = 0; startBomb(1); }
 
-function startBomb(level) {
+function startBomb(level) { build({ level, score: G.score, boss: isBoss(level) }); }
+function startDaily() {
+  const date = today(), x = dailyState(date);
+  x.tries++; store.set('zuendschnur.taeglich', daily);
+  build({ level: DAILY_LEVEL, score: 0, daily: date });
+}
+function build(opt) {
   Snd.init(); clearFx(); closePanel();
-  G = { state: 'play', level, score: G.score, burnt: 0, errors: 0, mods: [] };
-  $('hud').hidden = false;
-  $('bname').textContent = pick(BOMB_NAMES);
-  drawBomb();
+  G = { state: 'play', burnt: 0, errors: 0, used: 0, mods: [], boss: false, daily: null, ...opt };
+  G.budget = G.daily ? DAILY_TIME : Math.round(budget(G.level) * (G.boss ? 1.8 : 1));
+  // Tagesbombe: fester Startwert, keine Regel-Vorgeschichte, damit alle dasselbe sehen
+  const history = lastRule;
+  if (G.daily) { random = seeded('zuendschnur-' + G.daily); lastRule = {}; }
+  $('hud').hidden = false; $('mods').style.visibility = '';
+  $('hud').classList.toggle('boss', G.boss);
+  const name = pick(G.boss ? BOSS_NAMES : BOMB_NAMES);
+  $('bname').textContent = G.daily ? `Tagesbombe ${germanDate(G.daily)}` : name;
+  drawBomb(G.boss);
   const host = $('mods'); host.innerHTML = '';
-  shuffle(MODULES).slice(0, 3).forEach(def => {
+  shuffle(MODULES).slice(0, G.boss ? 5 : 3).forEach(def => {
     const card = el('section', 'mod'); card.dataset.id = def.id;
     card.appendChild(el('h3', '', `<span>${def.title}</span><span class="led"></span>`));
     const ruleBox = el('div', 'rule'), body = el('div', 'body');
@@ -613,11 +926,13 @@ function startBomb(level) {
       solve: () => solveModule(mod),
       fail: msg => fail(mod, msg)
     };
-    Object.assign(mod, def.make(level, body, ctx));
+    Object.assign(mod, def.make(G.level, body, ctx));
     ruleBox.innerHTML = mod.rule;
     G.mods.push(mod);
   });
+  if (G.daily) { random = Math.random; lastRule = history; }
   tickIn = .4; hud(); window.scrollTo(0, 0);
+  if (G.boss) { Snd.tone(110, .9, { type: 'sawtooth', vol: .25, to: 55 }); toast(`👑 Boss-Bombe! ${G.mods.length} Module!`); }
 }
 
 function fail(mod, msg) {
@@ -629,7 +944,9 @@ function fail(mod, msg) {
 }
 function solveModule(mod) {
   if (G.state !== 'play' || mod.done) return;
-  mod.done = true; mod.card.classList.add('done'); Snd.solved();
+  mod.done = true; mod.card.classList.add('done'); Snd.solved(); mod.cancel?.();
+  if (!solvedKinds.includes(mod.id)) { solvedKinds.push(mod.id); store.set('zuendschnur.module', solvedKinds); }
+  if (MODULES.every(m => solvedKinds.includes(m.id))) unlock('all');
   if (G.mods.every(m => m.done)) return win();
   // Auf schmalen Bildschirmen zum nächsten offenen Modul springen
   const next = G.mods.find(m => !m.done);
@@ -641,27 +958,50 @@ function solveModule(mod) {
 }
 function win() {
   G.state = 'won'; Snd.hiss(0); Snd.win();
-  const secs = Math.max(0, Math.ceil((1 - G.burnt) * budget(G.level) / rate()));
-  const gain = G.level * 100 + secs * 5 + (G.errors ? 0 : 50);
+  const secs = Math.max(0, Math.ceil((1 - G.burnt) * G.budget / rate()));
+  const solved = G, used = Math.round(G.used);
+  unlock('first');
+  if (!G.errors) unlock('clean');
+  if (secs <= 5) unlock('close');
+  if (G.used < 20) unlock('fast');
+  if (G.errors >= 3) unlock('chaos');
+  const later = fn => setTimeout(() => { if (G === solved) fn(); }, 700);
+  if (G.daily) {
+    const x = dailyState(G.daily);
+    const better = x.best === null || used < x.best;
+    if (better) x.best = used;
+    if (x.lastWin !== G.daily) { x.streak = x.lastWin === dayBefore(G.daily) ? x.streak + 1 : 1; x.lastWin = G.daily; }
+    store.set('zuendschnur.taeglich', daily);
+    unlock('daily'); if (x.streak >= 3) unlock('daily3');
+    return later(() => panel(`<h2>📅 Geschafft!</h2><p>Zeit: <b>${used} s</b> · Fehler: <b>${solved.errors}</b><br>Versuch ${x.tries} · Serie: ${x.streak} Tag${x.streak === 1 ? '' : 'e'}</p>
+      <div class="record">${better ? '🎉 Deine Bestzeit für heute!' : `Bestzeit heute: ${x.best} s`}</div><p>Morgen wartet eine neue Bombe.</p>`,
+      [['Menü', menu], ['Bessere Zeit versuchen', startDaily, true]]));
+  }
+  cleanStreak = G.errors ? 0 : cleanStreak + 1;
+  if (cleanStreak >= 3) unlock('streak');
+  if (G.boss) unlock('boss');
+  if (G.level === 10) unlock('boss2');
+  if (G.level >= 15) unlock('level15');
+  const gain = (G.level * 100 + secs * 5 + (G.errors ? 0 : 50)) * (G.boss ? 2 : 1);
   G.score += gain; hud();
-  const better = saveRecord(G.level), solved = G;
-  setTimeout(() => {
-    if (G !== solved) return;
-    panel(`<h2>✂️ Entschärft!</h2><p><b>+${gain} Punkte</b><br>${secs} s übrig${G.errors ? '' : ' · fehlerfrei +50'}</p>
-      ${better ? '<div class="record">🎉 Neuer Rekord!</div>' : ''}<p>Die nächste Bombe ist kniffliger.</p>`,
-      [['Nächste Bombe ▶', () => startBomb(solved.level + 1)], ['Aufhören', menu, true]]);
-  }, 700);
+  if (G.score >= 5000) unlock('points');
+  const better = saveRecord(G.level);
+  later(() => panel(`<h2>${solved.boss ? '👑 Boss besiegt!' : '✂️ Entschärft!'}</h2><p><b>+${gain} Punkte</b>${solved.boss ? ' (doppelt)' : ''}<br>${secs} s übrig${solved.errors ? '' : ' · fehlerfrei'}</p>
+    ${better ? '<div class="record">🎉 Neuer Rekord!</div>' : ''}<p>${isBoss(solved.level + 1) ? '⚠️ Jetzt kommt eine <b>Boss-Bombe</b>!' : 'Die nächste Bombe ist kniffliger.'}</p>`,
+    [['Nächste Bombe ▶', () => startBomb(solved.level + 1)], ['Aufhören', menu, true]]));
 }
 function explode() {
   G.state = 'boom'; Snd.hiss(0); Snd.boom(); G.mods.forEach(m => m.cancel?.());
   $('toast').classList.remove('show');
   $('bomb').innerHTML = ''; mouth = null; spark.setAttribute('transform', 'scale(0)');
   boomFx(); navigator.vibrate?.([80, 40, 200]);
-  const defused = G.level - 1, better = saveRecord(defused), dead = G;
+  unlock('puff'); cleanStreak = 0;
+  const dead = G, defused = G.level - 1, better = !G.daily && saveRecord(defused);
   setTimeout(() => {
     if (G !== dead) return;
-    panel(`<h2>💥 PUFF!</h2><p>Nur Konfetti und Rauch – niemandem ist etwas passiert.</p>
-      <p>Entschärft: <b>${defused}</b> Bombe${defused === 1 ? '' : 'n'}<br>Punkte: <b>${G.score}</b></p>
+    const safe = '<h2>💥 PUFF!</h2><p>Nur Konfetti und Rauch – niemandem ist etwas passiert.</p>';
+    if (dead.daily) return panel(`${safe}<div class="record">${dailyText()}</div>`, [['Nochmal!', startDaily], ['Menü', menu, true]]);
+    panel(`${safe}<p>Entschärft: <b>${defused}</b> Bombe${defused === 1 ? '' : 'n'}<br>Punkte: <b>${G.score}</b></p>
       <div class="record">${better ? '🎉 Neuer Rekord!<br>' : ''}${recordText()}</div>`,
       [['Nochmal!', newGame], ['Menü', menu, true]]);
   }, 1500);
@@ -728,13 +1068,14 @@ function stepFx(dt) {
 function loop(now) {
   const dt = Math.min(.1, Math.max(0, (now - last) / 1000)); last = now;
   if (G.state === 'play') {
-    G.burnt += dt * rate() / budget(G.level);
-    const left = Math.max(0, 1 - G.burnt), secs = Math.ceil(left * budget(G.level) / rate());
+    G.burnt += dt * rate() / G.budget; G.used += dt;
+    const left = Math.max(0, 1 - G.burnt), secs = Math.ceil(left * G.budget / rate());
     $('secs').textContent = secs; $('secs').classList.toggle('low', left < .25);
     drawFuse(G.burnt, now); moodBomb(left, now);
     Snd.hiss(.018 + G.errors * .008);
     if ((tickIn -= dt) <= 0) {
       tickOdd = !tickOdd; Snd.tick(tickOdd, left);
+      if (G.boss && tickOdd) Snd.tone(65, .25, { type: 'sine', vol: .45, to: 40 });
       tickIn = Math.max(.16, (.18 + .82 * Math.min(1, left * 1.5)) / Math.sqrt(rate()));
     }
     G.mods.forEach(m => !m.done && m.update?.(performance.now()));
@@ -745,7 +1086,7 @@ function loop(now) {
 }
 
 // Bei einer neuen Seitenversion die laufende Runde behalten
-window.claude?.hot?.snapshot?.(() => ({ level: G.state === 'menu' || G.state === 'boom' ? 0 : G.level + (G.state === 'won' ? 1 : 0), score: G.score }));
+window.claude?.hot?.snapshot?.(() => ({ level: G.daily || G.state === 'menu' || G.state === 'boom' ? 0 : G.level + (G.state === 'won' ? 1 : 0), score: G.score }));
 function boot(data) {
   if (data && data.level) { G.score = data.score; startBomb(data.level); pause(); }
   else menu();
