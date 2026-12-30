@@ -4,14 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Zündschnur</title>
-<meta name="claude:search" content="Zündschnur ist ein deutsches Browserspiel von Fast-Shift_J Studios, in dem man Comic-Bomben entschärft, bevor die Zündschnur abbrennt. Jede Bombe hat drei von zehn Rätselmodulen, jede fünfte ist eine Boss-Bombe mit fünf. Dazu eine tägliche Bombe und Erfolge. Bunter Comic-Look mit Orange, Ticksounds, Konfetti und Rekord.">
+<meta name="claude:search" content="Zündschnur ist ein deutsches Browserspiel von Fast-Shift_J Studios, in dem man Comic-Bomben entschärft, bevor die Zündschnur abbrennt. Jede Bombe hat drei von zehn Rätselmodulen, jede fünfte ist eine Boss-Bombe mit fünf. Dazu ein Eisspray, das die Zündschnur kurz einfriert, eine tägliche Bombe und Erfolge. Bunter Comic-Look mit Orange, Ticksounds, Konfetti und Rekord.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Nunito:wght@600;800;900&display=swap">
 <style>
 :root{--o:#FF7A1A;--ink:#17121f;--bg:#261d3a;--paper:#fff6e6;--ok:#2fbf71;--bad:#e5383b}
 *{box-sizing:border-box;margin:0;padding:0}
 [hidden]{display:none!important}
 html,body{min-height:100%}
-body{font-family:Nunito,system-ui,sans-serif;font-weight:800;color:var(--ink);background:var(--bg) radial-gradient(#ffffff14 1.5px,transparent 1.6px) 0 0/16px 16px;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;overflow-x:hidden}
+body{font-family:Nunito,system-ui,sans-serif;font-weight:800;color:var(--ink);background:var(--bg) radial-gradient(#ffffff14 1.5px,transparent 1.6px) 0 0/16px 16px;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;overflow-x:hidden;touch-action:manipulation}
 h1,h2,h3,.bang{font-family:Bangers,Impact,system-ui,sans-serif;font-weight:400;letter-spacing:.04em}
 button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 button:focus-visible,[tabindex]:focus-visible{outline:4px solid #5cd0ff;outline-offset:2px}
@@ -25,14 +26,20 @@ button:focus-visible,[tabindex]:focus-visible{outline:4px solid #5cd0ff;outline-
 .hudrow .name{font-size:1.35rem;color:var(--o);flex:1;min-width:150px;line-height:1.1}
 .stat{font-size:.85rem;white-space:nowrap}
 .stat b{font-size:1.05rem}
-.icon{background:#ffffff1c;border:2px solid #ffffff55;border-radius:10px;color:var(--paper);min-width:40px;height:36px;padding:0 8px}
-#fusewrap{max-width:1100px;margin:0 auto;display:flex;align-items:center;gap:6px}
+.icon{background:#ffffff1c;border:2px solid #ffffff55;border-radius:10px;color:var(--paper);min-width:44px;height:44px;padding:0 8px}
+#ice{background:#2f7de1;border-color:#bfe6ff}
+#ice:disabled{background:#ffffff14;border-color:#ffffff33;opacity:.5}
+#fusewrap{pointer-events:none;max-width:1100px;margin:0 auto;display:flex;align-items:center;gap:6px}
 #fuse{flex:1;min-width:0;margin-left:14px;height:64px;display:block;overflow:visible}
 #bomb{width:92px;height:92px;flex:none;margin:-4px 0}
 #secs{font-size:2rem;min-width:62px;text-align:right;font-variant-numeric:tabular-nums}
 #secs.low{color:#ff5a5a;animation:pulse .5s infinite alternate}
 #speed.hot{color:#ff8a5a}
 @keyframes pulse{to{transform:scale(1.18)}}
+#speed{transform-origin:50% 50%}
+#hud#hud.frozen{border-bottom-color:#7fd4ff;background:#12314af2}
+#hud.frozen #secs{color:#9fe2ff;animation:none}
+#hud.frozen #bomb{filter:grayscale(1) sepia(1) hue-rotate(165deg) saturate(3) brightness(1.2)}
 
 /* Module */
 main{max-width:1100px;margin:0 auto;padding:16px 12px 40px;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));align-items:start}
@@ -43,7 +50,10 @@ main{max-width:1100px;margin:0 auto;padding:16px 12px 40px;display:grid;gap:16px
 .body{padding:12px;text-align:center}
 .mod.done .led{background:var(--ok)}
 .mod.done .body{pointer-events:none;filter:grayscale(.7) opacity(.45)}
-.mod.done::after{content:"ENTSCHÄRFT ✓";position:absolute;left:50%;top:62%;transform:translate(-50%,-50%) rotate(-10deg);font:2.2rem Bangers,Impact,sans-serif;background:var(--ok);border:4px solid var(--ink);border-radius:12px;padding:4px 16px;white-space:nowrap;animation:stamp .3s ease-out}
+.mod.done{animation:bump .3s ease-out}
+@keyframes bump{40%{transform:scale(1.035)}}
+.mod.done .led{box-shadow:0 0 0 4px #fff,0 0 16px 6px var(--ok)}
+.mod.done::after{content:"ENTSCHÄRFT ✓";position:absolute;left:50%;top:62%;transform:translate(-50%,-50%) rotate(-10deg);font:2.2rem Bangers,Impact,sans-serif;background:var(--ok);border:4px solid var(--ink);border-radius:12px;padding:4px 16px;white-space:nowrap;animation:stamp .38s cubic-bezier(.2,1.5,.4,1)}
 @keyframes stamp{from{transform:translate(-50%,-50%) rotate(-10deg) scale(2.5);opacity:0}}
 .mod.err{animation:shake .35s;border-color:var(--bad)}
 @keyframes shake{20%,60%{translate:-9px 0}40%,80%{translate:9px 0}}
@@ -63,13 +73,13 @@ svg{touch-action:manipulation}
 .pad button:active{transform:translateY(3px);box-shadow:none}
 .pad .ok{background:var(--o)}
 
-.swrow{display:flex;justify-content:center;gap:clamp(5px,2vw,12px);margin-bottom:14px}
-.col{display:flex;flex-direction:column;align-items:center;gap:8px;flex:1;max-width:52px}
+.swrow{display:flex;justify-content:center;gap:clamp(5px,1vw,8px);margin-bottom:14px}
+.col{display:flex;flex-direction:column;align-items:center;gap:8px;flex:1;max-width:54px}
 .lamp{width:34px;height:34px;border-radius:50%;border:3px solid var(--ink);background:#6d6478;display:grid;place-items:center;font-size:.85rem}
 .lamp.on{background:#ffe14d;box-shadow:0 0 14px 5px #ffc400aa}
 .lamp.g{background:#46e07f;box-shadow:0 0 12px 3px #46e07faa}
 .lamp.r{background:#ff5b5b;box-shadow:0 0 12px 3px #ff5b5baa}
-.sw{width:100%;max-width:42px;height:80px;background:#3b3249;border:3px solid var(--ink);border-radius:12px;position:relative}
+.sw{width:100%;max-width:48px;height:80px;background:#3b3249;border:3px solid var(--ink);border-radius:12px;position:relative}
 .sw i{position:absolute;left:4px;right:4px;height:34px;bottom:4px;background:#d9d3e3;border:3px solid var(--ink);border-radius:8px;transition:bottom .12s}
 .sw.up i{bottom:36px;background:var(--o)}
 .cap{font-size:.75rem;opacity:.7}
@@ -78,7 +88,7 @@ svg{touch-action:manipulation}
 .zone{position:absolute;top:0;bottom:0;display:grid;place-items:center;font-size:.68rem}
 .needle{position:absolute;top:-2px;bottom:-2px;width:6px;margin-left:-3px;background:#fff;border:1px solid var(--ink)}
 .display{height:72px;width:150px;margin:0 auto 14px;border:4px solid var(--ink);border-radius:14px;background:#3b3249;color:#fff;display:grid;place-items:center;font:900 2.6rem ui-monospace,monospace}
-.display.col-mode{font:2rem Bangers,Impact,sans-serif;color:var(--ink)}
+.display.col-mode{font:2rem Bangers,Impact,sans-serif}
 .hold{width:132px;height:132px;border-radius:50%;border:5px solid var(--ink);background:var(--o);box-shadow:0 9px 0 var(--ink);font:1.7rem Bangers,Impact,sans-serif;touch-action:none;margin-bottom:10px;-webkit-touch-callout:none}
 .hold.down{transform:translateY(7px);box-shadow:0 2px 0 var(--ink);filter:brightness(.88)}
 .note{font-size:.85rem;min-height:1.3em}
@@ -86,8 +96,8 @@ svg{touch-action:manipulation}
 .legend{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:5px}
 .legend span{display:inline-flex;align-items:center;gap:2px;border:2px solid var(--ink);border-radius:8px;padding:1px 5px}
 .legend svg{width:22px;height:22px}
-.sym{width:100%;max-width:290px;touch-action:none}
-.node{cursor:pointer}
+.sym{width:100%;max-width:290px;touch-action:pan-y}
+.node{cursor:pointer;touch-action:none}
 .node circle{fill:#fff;stroke:var(--ink);stroke-width:3}
 .node.sel circle{fill:#ffd2a8;stroke:var(--o);stroke-width:6}
 .node.used{opacity:.5;pointer-events:none}
@@ -132,9 +142,32 @@ svg{touch-action:manipulation}
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
 #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:30;background:var(--bad);color:#fff;border:3px solid var(--ink);border-radius:14px;padding:8px 16px;width:max-content;max-width:92vw;text-align:center;pointer-events:none;opacity:0;transition:opacity .2s}
 #toast.show{opacity:1}
-@media (max-width:600px){#bomb{width:70px;height:70px}#fuse{height:44px}#secs{font-size:1.6rem;min-width:46px}.hudrow .name{flex-basis:100%;font-size:1.1rem}#hud{padding:5px 8px 2px}.hudrow{gap:4px 10px}.icon{height:32px;margin-left:0}}
-@media (max-height:500px){#bomb{width:52px;height:52px}#fuse{height:30px}#hud{padding-top:3px}}
-@media (prefers-reduced-motion:reduce){.mod.err,#secs.low,.panel{animation:none}}
+#toast.cool{background:#2f7de1}
+
+/* Einstieg */
+.steps{list-style:none;display:grid;gap:6px;text-align:left;margin:10px 0}
+.steps li{display:flex;gap:10px;align-items:center;line-height:1.25}
+.steps span{flex:none;width:44px;height:44px;border-radius:50%;background:var(--o);border:3px solid var(--ink);display:grid;place-items:center;font-size:1.35rem}
+.steps small{display:block;font-weight:600;font-size:.88rem}
+#coach{grid-column:1/-1;background:#ffd23f;border:4px solid var(--ink);border-radius:14px;padding:8px 12px;text-align:center;line-height:1.35}
+main.teach .rule{animation:look .7s infinite alternate}
+@keyframes look{to{background:#ffd23f}}
+@media (max-width:600px){#bomb{width:70px;height:70px}#fuse{height:44px}#secs{font-size:1.6rem;min-width:46px}#hud{padding:5px 8px 2px}.hudrow{gap:2px 10px}
+  .hudrow .name{min-width:calc(100% - 180px);font-size:1.1rem}#hud.daily .name{min-width:calc(100% - 118px)}.icon{order:1}.stat{order:2}}
+@media (max-width:360px){main{padding-left:8px;padding-right:8px}.body{padding:12px 8px}.swrow{gap:3px}}
+/* Handy quer: Anzeige in einer Zeile, Module und Menü flacher */
+@media (max-height:500px) and (min-width:540px){
+  #hud{display:flex;align-items:center;gap:10px;padding:3px 10px}
+  .hudrow{order:1;flex:none;display:grid;grid-template-columns:repeat(5,auto);gap:0 8px;margin:0}
+  .hudrow .name{display:none}.stat{grid-area:1/1}.stat+.stat{grid-area:2/1}#hud #speed{grid-area:1/2/3/3}#ice{grid-area:1/3/3/4}#mute{grid-area:1/4/3/5}#pause{grid-area:1/5/3/6}
+  #fusewrap{flex:1;min-width:0}#fuse{height:30px}#bomb{width:50px;height:50px;margin:0}#secs{font-size:1.6rem;min-width:40px}
+  main{padding-top:8px;gap:10px}.mod h3{padding:1px 12px;font-size:1.2rem}.rule{min-height:0;padding:5px 12px}.body{padding:8px 12px}
+  .scan{max-width:170px}.maze{max-width:165px}.sym{max-width:250px}.hold{width:104px;height:104px}.tone{height:48px}.display{height:56px}.wires{max-width:300px}
+  .panel{max-width:660px;padding:10px 18px}.panel h1{font-size:2.5rem;margin:0 0 4px}.panel h2{font-size:1.9rem;margin-bottom:2px}.panel p{margin:3px 0}
+  .steps{grid-template-columns:repeat(3,1fr);margin:4px 0}.steps li{font-size:.9rem;gap:6px}.steps span{width:36px;height:36px;font-size:1.1rem}.steps small{font-size:.76rem}
+  .record{margin:6px 0;padding:3px;font-size:.9rem}.row{margin-top:8px;gap:8px}.btn{padding:8px 14px;font-size:1.15rem;min-height:44px}#coach{padding:3px 12px}#coach br{display:none}#fuse{margin-left:20px}.awards{max-height:46vh}.screen{padding:10px}
+}
+@media (prefers-reduced-motion:reduce){.mod.err,.mod.done,.mod.done::after,#secs.low,.panel,main.teach .rule{animation:none}}
 </style>
 </head>
 <body>
@@ -144,6 +177,7 @@ svg{touch-action:manipulation}
     <div class="stat">Bombe <b id="lvl">1</b></div>
     <div class="stat">Punkte <b id="score">0</b></div>
     <div class="stat" id="speed">🔥 <b>×1,00</b></div>
+    <button class="icon" id="ice" aria-label="Eisspray: friert die Zündschnur 5 Sekunden ein">❄️ <b>1</b></button>
     <button class="icon" id="mute" aria-label="Ton an oder aus">🔊</button>
     <button class="icon" id="pause" aria-label="Pause">⏸</button>
   </div>
@@ -177,7 +211,7 @@ const activate = (node, fn) => { node.addEventListener('keydown', e => { if (e.k
 
 /* ---------- Speicher ---------- */
 const store = {
-  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  get(k, d) { try { const v = localStorage.getItem(k); return (v && JSON.parse(v)) ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
 };
 let record = store.get('zuendschnur.rekord', { bombs: 0, score: 0 });
@@ -200,7 +234,7 @@ const Snd = {
         this.hissGain = ac.createGain(); this.hissGain.gain.value = 0;
         src.connect(hp).connect(this.hissGain).connect(this.master); src.start();
       }
-      if (this.ac.state === 'suspended') this.ac.resume();
+      if (this.ac.state !== 'running') this.ac.resume(); // iOS meldet nach Anrufen auch „interrupted“
     } catch {}
   },
   tone(f, dur, { type = 'square', vol = .15, to, at = 0 } = {}) {
@@ -219,7 +253,8 @@ const Snd = {
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
     s.connect(f).connect(g).connect(this.master); s.start(t); s.stop(t + dur + .02);
   },
-  hiss(v) { if (this.hissGain) this.hissGain.gain.setTargetAtTime(v, this.ac.currentTime, .08); },
+  hissAt: 0,
+  hiss(v) { if (!this.hissGain || v === this.hissAt) return; this.hissAt = v; this.hissGain.gain.setTargetAtTime(v, this.ac.currentTime, .08); },
   tick(odd, left) {
     const hot = left < .25;
     this.tone((odd ? 1250 : 930) * (1 + (1 - left) * .5), .05, { vol: hot ? .2 : .11 });
@@ -227,9 +262,12 @@ const Snd = {
     if (left < .1) this.tone(1900, .04, { vol: .09, at: .07 });
   },
   click() { this.tone(500, .04, { vol: .12, to: 300 }); },
+  freeze() { this.burst(.7, 7000, .4, 'highpass', 2500); [2093, 1568, 1175].forEach((f, i) => this.tone(f, .22, { type: 'sine', vol: .2, at: i * .07 })); },
+  thaw() { this.tone(300, .25, { type: 'sine', vol: .2, to: 900 }); },
   snip() { this.burst(.09, 3800, .6); this.tone(1600, .06, { vol: .1, to: 500 }); },
-  error() { this.tone(160, .35, { type: 'sawtooth', vol: .28, to: 80 }); this.tone(170, .35, { type: 'square', vol: .14, to: 85 }); },
-  solved() { [660, 880, 1320].forEach((f, i) => this.tone(f, .14, { type: 'triangle', vol: .3, at: i * .08 })); },
+  error() { this.tone(160, .35, { type: 'sawtooth', vol: .28, to: 80 }); this.tone(170, .35, { type: 'square', vol: .14, to: 85 }); this.burst(.55, 900, .35, 'bandpass', 5000); },
+  // klingt mit jedem gelösten Modul etwas höher
+  solved(n = 0) { const k = Math.pow(2, n / 6); this.burst(.08, 500, .5, 'lowpass'); [660, 880, 1320].forEach((f, i) => this.tone(f * k, .16, { type: 'triangle', vol: .3, at: i * .07 })); },
   win() { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => this.tone(f, i === 5 ? .5 : .13, { vol: .15, at: i * .11 })); },
   boom() {
     this.burst(1.3, 1800, .9, 'lowpass', 60); this.tone(120, .8, { type: 'sine', vol: .7, to: 30 });
@@ -341,7 +379,7 @@ function modCode(level, root, ctx) {
       if (k === '⌫') typed = typed.slice(0, -1);
       else if (k === 'OK') {
         if (typed === code) return ctx.solve();
-        if (typed.length < n) return;
+        if (typed.length < n) return toast(`Es fehl${n - typed.length === 1 ? 't noch 1 Ziffer' : `en noch ${n - typed.length} Ziffern`}.`, true);
         typed = ''; ctx.fail('Falscher Code!');
       } else if (typed.length < n) typed += k;
       show();
@@ -413,7 +451,7 @@ function modHold(level, root, ctx) {
       if (v === value && shown) return;
       prev = shown ? value : v; value = v; changed = now; shown = 1;
       if (kind === 'digit') readout.textContent = v;
-      else { readout.textContent = LIGHTS[v].n; readout.style.background = LIGHTS[v].c; }
+      else { readout.textContent = LIGHTS[v].n; readout.style.background = LIGHTS[v].c; readout.style.color = '#17121f'; }
       Snd.tone(kind === 'digit' ? 400 + v * 40 : 500 + v * 70, .04, { type: 'triangle', vol: .12 });
     };
     // kleine Kulanz für die Reaktionszeit
@@ -424,7 +462,7 @@ function modHold(level, root, ctx) {
   const reset = () => {
     start = null; shown = 0; btn.classList.remove('down'); btn.textContent = 'HALTEN';
     if (kind === 'zone') readout.querySelector('.needle').style.left = '0%';
-    else { readout.textContent = '?'; readout.style.background = ''; }
+    else { readout.textContent = '?'; readout.style.background = readout.style.color = ''; }
   };
   const down = () => {
     if (start !== null || !ctx.live() || root.parentNode.classList.contains('done')) return;
@@ -519,6 +557,7 @@ function modSymbols(level, root, ctx) {
     if (dragFrom !== null && sel === dragFrom && g && g.ownerSVGElement === s && +g.dataset.i !== dragFrom) tap(+g.dataset.i);
     dragFrom = null;
   });
+  s.addEventListener('pointercancel', () => { dragFrom = null; });
   return { rule, solution: items.map(x => x.p) };
 }
 
@@ -800,25 +839,38 @@ const fuseInner = svg('path', { d: FUSE_D, stroke: '#e8c58a', 'stroke-width': 5,
 const fuseLen = fuseOuter.getTotalLength();
 const spark = svg('g', {}, fuseSvg);
 const sparkStar = svg('path', { d: SHAPES.stern, fill: '#ffd23f', stroke: '#FF7A1A', 'stroke-width': 4 }, spark);
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const flecks = Array.from({ length: 4 }, (_, i) => svg('circle', { r: 2.6, fill: i % 2 ? '#fff3b0' : '#FF7A1A' }, spark));
+let flare = 0; // Stichflamme nach einem Fehler, klingt ab
 const maskId = 'fusemask';
 const mask = svg('mask', { id: maskId, maskUnits: 'userSpaceOnUse', x: -20, y: -20, width: 660, height: 110 }, svg('defs', {}, fuseSvg));
 const maskPath = svg('path', { d: FUSE_D, stroke: '#fff', 'stroke-width': 14, fill: 'none' }, mask);
 const fuseGroup = svg('g', { mask: `url(#${maskId})` }, fuseSvg);
 fuseGroup.append(fuseOuter, fuseInner); fuseSvg.appendChild(spark);
 
-function drawFuse(burnt, now) {
+// Größe nur bei Änderungen messen, nicht in jedem Bild
+let fuseW = 600, fuseH = 64;
+const measureFuse = () => { const b = fuseSvg.getBoundingClientRect(); if (b.width) { fuseW = b.width; fuseH = b.height; } };
+function drawFuse(burnt, now, icy) {
   const at = fuseLen * Math.min(burnt, 1);
   maskPath.setAttribute('stroke-dasharray', `0 ${at} ${fuseLen}`);
-  const p = fuseOuter.getPointAtLength(at), box = fuseSvg.getBoundingClientRect();
+  const p = fuseOuter.getPointAtLength(at);
   // Verzerrung durch preserveAspectRatio="none" ausgleichen
-  const sx = box.width / 600 || 1, sy = box.height / 64 || 1;
-  const k = .7 + Math.random() * .35;
-  spark.setAttribute('transform', `translate(${p.x} ${p.y}) scale(${k / sx} ${k / sy}) rotate(${(now / 3) % 360})`);
+  const k = icy ? .8 : .7 + Math.random() * .35 + flare * .9;
+  spark.setAttribute('transform', `translate(${p.x} ${p.y}) scale(${k * 600 / fuseW} ${k * 64 / fuseH})`);
+  sparkStar.setAttribute('transform', `rotate(${icy ? 0 : (now / 3) % 360})`);
+  sparkStar.setAttribute('fill', icy ? '#e3f6ff' : '#ffd23f'); sparkStar.setAttribute('stroke', icy ? '#5cb8f0' : '#FF7A1A');
+  flecks.forEach((f, i) => {
+    const t = (now / 420 + i / 4) % 1, a = i * 2.4 + Math.floor(now / 420 + i / 4) * 1.7, r = 12 + t * 22;
+    f.setAttribute('cx', Math.cos(a) * r); f.setAttribute('cy', Math.sin(a) * r + t * t * 14);
+    f.setAttribute('opacity', icy || calm.matches ? 0 : 1 - t);
+  });
 }
+const nudge = (e, frames, ms) => { if (!calm.matches) e.animate?.(frames, { duration: ms, easing: 'ease-out' }); };
 
-let eyes = [], mouth;
+let eyes = [], mouth, shownMood = -1;
 function drawBomb(boss) {
-  const b = $('bomb'); b.innerHTML = '';
+  const b = $('bomb'); b.innerHTML = ''; shownMood = -1;
   const body = boss ? '#8a1020' : pick(['#3a3450', '#2b4c6f', '#5a2d5c', '#2f5d50', '#6b3030']);
   svg('rect', { x: 8, y: 38, width: 32, height: 20, rx: 4, fill: '#8d8699', stroke: '#17121f', 'stroke-width': 4, transform: 'rotate(-20 24 48)' }, b);
   svg('circle', { cx: 64, cy: 70, r: 44, fill: body, stroke: '#fff6e6', 'stroke-width': 4 }, b);
@@ -842,8 +894,11 @@ function drawBomb(boss) {
 }
 function moodBomb(left, now) {
   if (!mouth) return;
-  mouth.setAttribute('d', left > .5 ? 'M50 87Q63 99 76 87' : left > .25 ? 'M50 91H76' : 'M50 94Q56 84 63 92T76 90');
   const j = left < .25 ? Math.sin(now / 30) * 2 : 0;
+  const mood = left > .5 ? 0 : left > .25 ? 1 : 2;
+  if (mood === shownMood && !j) return;
+  shownMood = mood;
+  mouth.setAttribute('d', left > .5 ? 'M50 87Q63 99 76 87' : left > .25 ? 'M50 91H76' : 'M50 94Q56 84 63 92T76 90');
   eyes.forEach(e => e.setAttribute('transform', `translate(${-5 + j} ${left > .5 ? 0 : -1})`));
 }
 
@@ -851,21 +906,27 @@ function moodBomb(left, now) {
 let G = { state: 'menu', level: 1, score: 0, burnt: 0, errors: 0, mods: [] };
 let cleanStreak = 0;
 const BOSS_NAMES = ['BOSS: Baron von Bumms', 'BOSS: Die Mega-Murmel', 'BOSS: General Kladderadatsch', 'BOSS: Königin Knallbonbon'];
+let tipTimer, lastTouch = 0, shownSecs = null;
 let tickIn = 0, tickOdd = false, last = performance.now(), toastTimer;
 const budget = l => Math.max(42, 75 - (l - 1) * 4);
 const rate = () => Math.pow(1.3, G.errors) * (G.daily ? 1 : 1 + Math.max(0, G.level - 9) * .05);
 const isBoss = level => level % 5 === 0;
+const ICE_MAX = 3, ICE_SECS = 5;
+// Neu ist, wer noch nie eine Bombe entschärft oder platzen lassen hat
+const isNewbie = () => !record.bombs && !earned.first && !earned.puff;
 const fmt = x => x.toFixed(2).replace('.', ',');
 
 function hud() {
   $('lvl').textContent = G.daily ? '📅' : G.level; $('score').textContent = G.score;
   $('speed').querySelector('b').textContent = '×' + fmt(rate());
   $('speed').classList.toggle('hot', G.errors > 0);
+  $('ice').hidden = !!G.daily; $('ice').disabled = !G.ice || G.frozen > 0;
+  $('ice').querySelector('b').textContent = G.ice || 0;
   $('mute').textContent = muted ? '🔇' : '🔊';
 }
-function toast(msg) {
-  const t = $('toast'); t.textContent = msg; t.classList.add('show');
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 1500);
+function toast(msg, cool, ms = 1500) {
+  const t = $('toast'); t.textContent = msg; t.classList.toggle('cool', !!cool); t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), ms);
 }
 function panel(html, buttons) {
   const p = $('panel'); p.innerHTML = html;
@@ -888,15 +949,18 @@ function menu() {
   G.state = 'menu'; $('hud').hidden = true; $('mods').innerHTML = ''; $('mods').style.visibility = '';
   const n = AWARDS.filter(a => earned[a[0]]).length;
   panel(`<div class="studio">Fast-Shift_J Studios</div><h1>Zündschnur</h1>
-    <p>Entschärfe verrückte Comic-Bomben, bevor die Schnur abgebrannt ist!</p>
-    <p>Jede Bombe hat <b>3 Module</b>, jede 5. ist eine <b>Boss-Bombe</b> mit 5. Die Regeln wechseln, und Fehler lassen die Schnur <b>schneller brennen</b>.</p>
+    <ol class="steps">
+      <li><span>📖</span><div>Regel lesen<small>Sie steht oben auf jedem Modul.</small></div></li>
+      <li><span>👆</span><div>Alle 3 Module lösen<small>Jede 5. Bombe ist ein Boss mit 5.</small></div></li>
+      <li><span>🧨</span><div>Schneller sein als die Schnur<small>Fehler lassen sie schneller brennen.</small></div></li>
+    </ol>
     <div class="record">${recordText()}<br>${dailyText()}</div>`,
     [['💣 Los geht’s!', () => newGame()], ['📅 Tagesbombe', startDaily], [`🏅 Erfolge ${n}/${AWARDS.length}`, awardScreen, true],
      [muted ? '🔇 Ton aus' : '🔊 Ton an', () => { toggleMute(); menu(); }, true]]);
 }
-function newGame() { Snd.init(); clearFx(); cleanStreak = 0; G.score = 0; startBomb(1); }
+function newGame() { Snd.init(); clearFx(); cleanStreak = 0; G.score = 0; G.ice = 1; startBomb(1); }
 
-function startBomb(level) { build({ level, score: G.score, boss: isBoss(level) }); }
+function startBomb(level) { build({ level, score: G.score, ice: G.ice ?? 1, boss: isBoss(level) }); }
 function startDaily() {
   const date = today(), x = dailyState(date);
   x.tries++; store.set('zuendschnur.taeglich', daily);
@@ -904,13 +968,14 @@ function startDaily() {
 }
 function build(opt) {
   Snd.init(); clearFx(); closePanel();
-  G = { state: 'play', burnt: 0, errors: 0, used: 0, mods: [], boss: false, daily: null, ...opt };
+  G = { state: 'play', burnt: 0, errors: 0, used: 0, mods: [], boss: false, daily: null, ice: 0, frozen: 0, wait: 0, from: performance.now() + 300, ...opt };
   G.budget = G.daily ? DAILY_TIME : Math.round(budget(G.level) * (G.boss ? 1.8 : 1));
   // Tagesbombe: fester Startwert, keine Regel-Vorgeschichte, damit alle dasselbe sehen
   const history = lastRule;
   if (G.daily) { random = seeded('zuendschnur-' + G.daily); lastRule = {}; }
   $('hud').hidden = false; $('mods').style.visibility = '';
-  $('hud').classList.toggle('boss', G.boss);
+  $('hud').classList.toggle('boss', G.boss); $('hud').classList.toggle('daily', !!G.daily); $('hud').classList.remove('frozen');
+  flare = 0; tipTimer = clearTimeout(tipTimer);
   const name = pick(G.boss ? BOSS_NAMES : BOMB_NAMES);
   $('bname').textContent = G.daily ? `Tagesbombe ${germanDate(G.daily)}` : name;
   drawBomb(G.boss);
@@ -922,7 +987,7 @@ function build(opt) {
     card.append(ruleBox, body); host.appendChild(card);
     const mod = { id: def.id, card, done: false };
     const ctx = {
-      live: () => G.state === 'play' && !mod.done && G.mods.includes(mod),
+      live: () => G.state === 'play' && performance.now() > G.from && !mod.done && G.mods.includes(mod),
       solve: () => solveModule(mod),
       fail: msg => fail(mod, msg)
     };
@@ -931,29 +996,55 @@ function build(opt) {
     G.mods.push(mod);
   });
   if (G.daily) { random = Math.random; lastRule = history; }
-  tickIn = .4; hud(); window.scrollTo(0, 0);
+  host.classList.remove('teach');
+  if (isNewbie()) {
+    // Erste Bombe: Die Schnur wartet kurz, bis der Einstieg gelesen ist
+    G.wait = 10; host.classList.add('teach');
+    const c = el('div', '', '📖 Regel lesen → 👆 Modul lösen → alle 3 schaffen!<br> <small>Die Schnur brennt los, sobald du tippst.</small>'); c.id = 'coach';
+    host.prepend(c);
+  } else if (!G.daily && !G.boss && !store.get('zuendschnur.eistipp', false)) {
+    const here = G;
+    tipTimer = setTimeout(() => { if (G === here && G.state === 'play') { store.set('zuendschnur.eistipp', true); toast('Neu: ❄️ friert die Schnur 5 Sekunden ein!', true, 3500); } }, 900);
+  }
+  tickIn = .4; hud(); measureFuse(); window.scrollTo(0, 0);
   if (G.boss) { Snd.tone(110, .9, { type: 'sawtooth', vol: .25, to: 55 }); toast(`👑 Boss-Bombe! ${G.mods.length} Module!`); }
 }
 
+function ignite() {
+  if (!G.wait) return;
+  G.wait = 0; $('mods').classList.remove('teach');
+  const tip = $('coach')?.querySelector('small'); if (tip) tip.textContent = 'Die Schnur brennt – los!';
+}
+function useIce() {
+  if (G.state !== 'play' || !G.ice || G.frozen > 0) return;
+  ignite(); G.ice--; G.frozen = ICE_SECS; store.set('zuendschnur.eistipp', true);
+  $('hud').classList.add('frozen'); Snd.freeze(); hud(); toast('❄️ Eingefroren!', true);
+}
 function fail(mod, msg) {
   if (G.state !== 'play') return;
-  G.errors++; hud(); Snd.error();
+  G.errors++; hud(); Snd.error(); flare = 1;
+  nudge($('fusewrap'), [0, -7, 7, -4, 4, 0].map(x => ({ transform: `translateX(${x}px)` })), 320);
+  nudge($('speed'), [{ transform: 'scale(1.6)' }, { transform: 'none' }], 450);
   mod.card.classList.remove('err'); void mod.card.offsetWidth; mod.card.classList.add('err');
+  clearTimeout(mod.errTimer); mod.errTimer = setTimeout(() => mod.card.classList.remove('err'), 700);
   toast(`${msg} Die Schnur brennt jetzt ×${fmt(rate())}`);
   navigator.vibrate?.(120);
 }
 function solveModule(mod) {
   if (G.state !== 'play' || mod.done) return;
-  mod.done = true; mod.card.classList.add('done'); Snd.solved(); mod.cancel?.();
+  mod.done = true; mod.card.classList.remove('err'); mod.card.classList.add('done'); mod.cancel?.();
+  Snd.solved(G.mods.filter(m => m.done).length - 1);
+  const box = mod.card.getBoundingClientRect(); popFx(box.left + box.width / 2, box.top + box.height * .6);
   if (!solvedKinds.includes(mod.id)) { solvedKinds.push(mod.id); store.set('zuendschnur.module', solvedKinds); }
   if (MODULES.every(m => solvedKinds.includes(m.id))) unlock('all');
   if (G.mods.every(m => m.done)) return win();
-  // Auf schmalen Bildschirmen zum nächsten offenen Modul springen
-  const next = G.mods.find(m => !m.done);
+  // Zum nächsten offenen Modul rollen, falls es nicht gut zu sehen ist
+  const at = G.mods.indexOf(mod), next = G.mods.slice(at + 1).find(m => !m.done) || G.mods.find(m => !m.done);
+  const here = G, solvedAt = performance.now();
   setTimeout(() => {
-    if (G.state !== 'play') return;
+    if (G !== here || G.state !== 'play' || lastTouch > solvedAt) return;
     const r = next.card.getBoundingClientRect(), top = $('hud').offsetHeight;
-    if (r.top > innerHeight * .65 || r.bottom < top + 80) window.scrollBy({ top: r.top - top - 10, behavior: 'smooth' });
+    if (r.top < top || (r.bottom > innerHeight && r.top > top + 60)) window.scrollBy({ top: r.top - top - 10, behavior: calm.matches ? 'auto' : 'smooth' });
   }, 450);
 }
 function win() {
@@ -985,8 +1076,10 @@ function win() {
   const gain = (G.level * 100 + secs * 5 + (G.errors ? 0 : 50)) * (G.boss ? 2 : 1);
   G.score += gain; hud();
   if (G.score >= 5000) unlock('points');
+  const iceUp = !G.errors && G.ice < ICE_MAX;
+  if (iceUp) { G.ice++; hud(); }
   const better = saveRecord(G.level);
-  later(() => panel(`<h2>${solved.boss ? '👑 Boss besiegt!' : '✂️ Entschärft!'}</h2><p><b>+${gain} Punkte</b>${solved.boss ? ' (doppelt)' : ''}<br>${secs} s übrig${solved.errors ? '' : ' · fehlerfrei'}</p>
+  later(() => panel(`<h2>${solved.boss ? '👑 Boss besiegt!' : '✂️ Entschärft!'}</h2><p><b>+${gain} Punkte</b>${solved.boss ? ' (doppelt)' : ''}<br>${secs} s übrig${solved.errors ? '' : ' · fehlerfrei'}${iceUp ? '<br>❄️ +1 Eisspray für saubere Arbeit' : ''}</p>
     ${better ? '<div class="record">🎉 Neuer Rekord!</div>' : ''}<p>${isBoss(solved.level + 1) ? '⚠️ Jetzt kommt eine <b>Boss-Bombe</b>!' : 'Die nächste Bombe ist kniffliger.'}</p>`,
     [['Nächste Bombe ▶', () => startBomb(solved.level + 1)], ['Aufhören', menu, true]]));
 }
@@ -1011,7 +1104,7 @@ function pause() {
   G.state = 'pause'; Snd.hiss(0); G.mods.forEach(m => m.cancel?.());
   $('mods').style.visibility = 'hidden';
   panel('<h2>⏸ Pause</h2><p>Die Zündschnur wartet brav.</p>', [
-    ['Weiter', () => { Snd.init(); closePanel(); $('mods').style.visibility = ''; G.state = 'play'; }],
+    ['Weiter', () => { Snd.init(); closePanel(); $('mods').style.visibility = ''; G.from = performance.now() + 300; G.state = 'play'; }],
     ['Menü', () => { $('mods').style.visibility = ''; menu(); }, true]]);
 }
 function toggleMute() {
@@ -1021,6 +1114,13 @@ function toggleMute() {
 }
 $('mute').onclick = toggleMute;
 $('pause').onclick = pause;
+$('ice').onclick = useIce;
+document.addEventListener('pointerdown', e => { lastTouch = performance.now(); if (Snd.ac) Snd.init(); if (e.target.closest?.('.mod .body')) ignite(); }, true);
+// Gehaltene Enter- oder Leertaste soll nicht mehrfach auslösen
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  if (e.repeat) { e.preventDefault(); e.stopPropagation(); } else if (e.target.closest?.('.mod .body')) ignite();
+}, true);
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') pause(); });
 
@@ -1028,19 +1128,26 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') pause(); });
 const fx = $('fx'), c2d = fx.getContext('2d');
 let parts = [];
 function sizeFx() { const d = Math.min(devicePixelRatio || 1, 2); fx.width = innerWidth * d; fx.height = innerHeight * d; c2d.setTransform(d, 0, 0, d, 0, 0); }
-addEventListener('resize', sizeFx); sizeFx();
+addEventListener('resize', () => { sizeFx(); measureFuse(); }); sizeFx();
 function clearFx() { parts = []; c2d.clearRect(0, 0, innerWidth, innerHeight); }
 function boomFx() {
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const x = innerWidth / 2, y = innerHeight * .4;
   const cols = ['#FF7A1A', '#ffd23f', '#2f7de1', '#27a85f', '#e05fd0', '#ffffff'];
-  for (let i = 0; i < (calm ? 14 : 40); i++) {
+  for (let i = 0; i < (calm.matches ? 14 : 40); i++) {
     const a = Math.random() * 7, v = Math.random() * 220;
     parts.push({ smoke: true, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, r: 20 + rnd(30), age: 0, life: 1.6 + Math.random(), g: 140 + rnd(90) });
   }
-  for (let i = 0; i < (calm ? 50 : 220); i++) {
+  for (let i = 0; i < (calm.matches ? 50 : 220); i++) {
     const a = Math.random() * 7, v = 150 + Math.random() * 650;
     parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 300, r: 5 + rnd(7), c: pick(cols), spin: Math.random() * 12 - 6, age: 0, life: 2.5 + Math.random() * 2 });
+  }
+}
+// kleine Konfettiwolke, wenn ein Modul gelöst ist
+function popFx(x, y) {
+  if (calm.matches) return;
+  for (let i = 0; i < 28; i++) {
+    const a = Math.random() * 7, v = 120 + Math.random() * 330;
+    parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 180, r: 5 + Math.random() * 6, c: i % 3 ? '#FF7A1A' : i % 2 ? '#ffd23f' : '#2fbf71', spin: Math.random() * 12 - 6, age: 0, life: .7 + Math.random() * .5 });
   }
 }
 function stepFx(dt) {
@@ -1068,13 +1175,19 @@ function stepFx(dt) {
 function loop(now) {
   const dt = Math.min(.1, Math.max(0, (now - last) / 1000)); last = now;
   if (G.state === 'play') {
-    G.burnt += dt * rate() / G.budget; G.used += dt;
+    const icy = G.frozen > 0, holdFire = icy || G.wait > 0;
+    if (icy) { if ((G.frozen -= dt) <= 0) { G.frozen = 0; $('hud').classList.remove('frozen'); hud(); Snd.thaw(); } }
+    if (G.wait > 0 && (G.wait -= dt) <= 0) { G.wait = .001; ignite(); }
+    if (!G.wait) G.used += dt;
+    if (!holdFire) G.burnt += dt * rate() / G.budget;
+    flare = Math.max(0, flare - dt * 2);
     const left = Math.max(0, 1 - G.burnt), secs = Math.ceil(left * G.budget / rate());
-    $('secs').textContent = secs; $('secs').classList.toggle('low', left < .25);
-    drawFuse(G.burnt, now); moodBomb(left, now);
-    Snd.hiss(.018 + G.errors * .008);
-    if ((tickIn -= dt) <= 0) {
+    if (secs !== shownSecs) { $('secs').textContent = shownSecs = secs; $('secs').classList.toggle('low', left < .25); }
+    drawFuse(G.burnt, now, icy); moodBomb(left, now);
+    Snd.hiss(holdFire ? 0 : .018 + G.errors * .008);
+    if (!holdFire && (tickIn -= dt) <= 0) {
       tickOdd = !tickOdd; Snd.tick(tickOdd, left);
+      nudge($('bomb'), [{ transform: `scale(${left < .25 ? 1.14 : 1.06}) rotate(${tickOdd ? 3 : -3}deg)` }, { transform: 'none' }], 150);
       if (G.boss && tickOdd) Snd.tone(65, .25, { type: 'sine', vol: .45, to: 40 });
       tickIn = Math.max(.16, (.18 + .82 * Math.min(1, left * 1.5)) / Math.sqrt(rate()));
     }
@@ -1086,9 +1199,9 @@ function loop(now) {
 }
 
 // Bei einer neuen Seitenversion die laufende Runde behalten
-window.claude?.hot?.snapshot?.(() => ({ level: G.daily || G.state === 'menu' || G.state === 'boom' ? 0 : G.level + (G.state === 'won' ? 1 : 0), score: G.score }));
+window.claude?.hot?.snapshot?.(() => ({ level: G.daily || G.state === 'menu' || G.state === 'boom' ? 0 : G.level + (G.state === 'won' ? 1 : 0), score: G.score, ice: G.ice }));
 function boot(data) {
-  if (data && data.level) { G.score = data.score; startBomb(data.level); pause(); }
+  if (data && data.level) { G.score = data.score; G.ice = data.ice ?? 1; startBomb(data.level); pause(); }
   else menu();
   requestAnimationFrame(loop);
 }
